@@ -8,6 +8,8 @@ import { OrderMachine } from "../../../states/machines/orderMachine";
 import { Context } from "../../../types/Context";
 import { HandlerRouteResponse, SuccessResponse } from "../format";
 import {editUser} from "../../../api/user";
+import { orderFSM } from "../../../states/orderFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 
 export async function children_docs_collectionLegalInformation(
     ctx: Context,
@@ -28,8 +30,7 @@ export async function children_docs_collectionLegalInformation(
         state.data.children_docs.legal_information.accepted = (new Date()).toUTCString();
     }
 
-    state.state = "collectionFrom";
-    await ctx.storage.push(ctx.userID, state);
+    await orderFSM.send(ctx, OrderEvents.DOCS_LEGAL_INFO_OK, state);
 
     const res = await editUser(
         ctx.userID.split("@")[0],
@@ -60,7 +61,6 @@ export async function children_docs_collectionLegalInformation(
         user.reloadFromApi = true
         await ctx.usersList.push(ctx.userID, user)
     }
-
 
     return SuccessResponse;
 }
