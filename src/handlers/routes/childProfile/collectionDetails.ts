@@ -13,6 +13,9 @@ import {
 } from "../../../states/machines/childrenProfile";
 import { getLocalizationText } from "../../../utils/textUtils";
 import * as readline from "readline";
+import { childrenProfileFSM } from "../../../states/childrenProfileFSM";
+import { orderFSM } from "../../../states/orderFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 
 function input(question: string): Promise<string> {
     const rl = readline.createInterface({
@@ -70,13 +73,12 @@ export async function collectionDetails(
         await ctx.storage.push(ctx.userID, orderState);
         console.log(orderState.data.childrenProfiles);
 
-        orderState.state = "collectionShowCarClass";
         orderState.data.nextMessageForAI = ctx.constants.getPrompt(
             localizationNames.askShowCarClass,
             ctx.user.settings.lang.api_id,
         );
         orderState.data.nextStateForAI = "collectionShowCarClass";
-        await ctx.storage.push(ctx.userID, orderState);
+        await orderFSM.send(ctx, OrderEvents.CHILDREN_PROFILE_DONE, orderState);
         await ctx.chat.sendMessage(
             ctx.constants.getPrompt(
                 localizationNames.askShowCarClass,
