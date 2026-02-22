@@ -7,6 +7,8 @@ import { formatString } from "../../../utils/formatter";
 import { OrderMachine } from "../../../states/machines/orderMachine";
 import { Context } from "../../../types/Context";
 import { HandlerRouteResponse, SuccessResponse } from "../format";
+import { orderFSM } from "../../../states/orderFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 
 export async function children_collectionTime(
     ctx: Context,
@@ -25,13 +27,12 @@ export async function children_collectionTime(
     }
     state.data.childrenTime = Number(time);
 
-    state.state = "children_collectionChildrenCount";
     state.data.nextStateForAI = "children_collectionChildrenCount";
     state.data.nextMessageForAI = ctx.constants.getPrompt(
         localizationNames.enterChildrenCount,
         ctx.user.settings.lang.api_id,
     );
-    await ctx.storage.push(ctx.userID, state);
+    await orderFSM.send(ctx, OrderEvents.CHILDREN_TIME_OK, state);
     await ctx.chat.sendMessage(
         ctx.constants.getPrompt(
             localizationNames.enterChildrenCount,

@@ -2,6 +2,8 @@ import { localizationNames } from "../../../l10n";
 import { OrderMachine } from "../../../states/machines/orderMachine";
 import { Context } from "../../../types/Context";
 import { HandlerRouteResponse, SuccessResponse } from "../format";
+import { orderFSM } from "../../../states/orderFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 
 export async function collectionCarClass(
     ctx: Context,
@@ -31,12 +33,12 @@ export async function collectionCarClass(
             state.data.carClass = ctx.message.body;
         }
     }
-    state.state = "collectionShowAdditionalOptions";
     state.data.nextMessageForAI = ctx.constants.getPrompt(
         localizationNames.needAdditionalOptionsQuestion,
         ctx.user.settings.lang.api_id,
     );
     state.data.nextStateForAI = "collectionShowAdditionalOptions";
+    await orderFSM.send(ctx, OrderEvents.CAR_CLASS_SELECTED, state);
     await ctx.chat.sendMessage(
         ctx.constants.getPrompt(
             localizationNames.needAdditionalOptionsQuestion,
