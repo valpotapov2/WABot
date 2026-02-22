@@ -7,6 +7,8 @@ import { formatString } from "../../../utils/formatter";
 import { OrderMachine } from "../../../states/machines/orderMachine";
 import { Context } from "../../../types/Context";
 import { HandlerRouteResponse, SuccessResponse } from "../format";
+import { orderFSM } from "../../../states/orderFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 function formatRanges(items: Record<string, { maxVolume?: number; maxWeight?: number, minWeight?: number, minVolume?: number}>, label: string, columns: number = 3): string {
     const sorted = Object.entries(items)
         .map(([key, value]) => ({
@@ -91,13 +93,12 @@ export async function collectionTo(
 
         if (typeof location != "string") {
             state.data.to = location;
-            state.state = "collectionHowManyPeople";
             state.data.nextStateForAI = "collectionHowManyPeople";
             state.data.nextMessageForAI = ctx.constants.getPrompt(
                 localizationNames.collectionPeopleCount,
                 ctx.user.settings.lang.api_id,
             );
-            await ctx.storage.push(ctx.userID, state);
+            await orderFSM.send(ctx, OrderEvents.LOCATION_TO_RECEIVED, state);
             if(ctx.configName === "truck") {
                 let type_sizes = remap(JSON.parse(ctx.constants.data.data.site_constants.type_size.value));
                 let type_weights = remap(JSON.parse(ctx.constants.data.data.site_constants.type_weight.value));

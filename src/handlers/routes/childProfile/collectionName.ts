@@ -12,19 +12,20 @@ import {
     newChildProfile,
 } from "../../../states/machines/childrenProfile";
 import { getLocalizationText } from "../../../utils/textUtils";
+import { childrenProfileFSM } from "../../../states/childrenProfileFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 export async function collectionName(
     ctx: Context,
     state: ChildProfileMachine,
 ): Promise<HandlerRouteResponse> {
     const name = ctx.message.body;
     state.data.name = name;
-    state.state = "collectionDetails";
     state.data.nextStateForAI = "collectionDetails";
     state.data.nextMessageForAI = `${getLocalizationText(ctx, localizationNames.enterChildDetails)}(${getLocalizationText(ctx, localizationNames.profileNumberPattern)}${state.data.currentChildrenIndex + 1})`;
     await ctx.chat.sendMessage(
         `${getLocalizationText(ctx, localizationNames.enterChildDetails)}(${getLocalizationText(ctx, localizationNames.profileNumberPattern)}${state.data.currentChildrenIndex + 1})`,
     );
-    await ctx.storage.push(ctx.userID, state);
+    await childrenProfileFSM.send(ctx, OrderEvents.NAME_ENTERED, state);
 
     return SuccessResponse;
 }
