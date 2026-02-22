@@ -9,6 +9,8 @@ import { Context } from "../../../types/Context";
 import { HandlerRouteResponse, SuccessResponse } from "../format";
 import { ChildProfileMachine } from "../../../states/machines/childrenProfile";
 import { getLocalizationText } from "../../../utils/textUtils";
+import { childrenProfileFSM } from "../../../states/childrenProfileFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 export async function collectionGender(
     ctx: Context,
     state: ChildProfileMachine,
@@ -29,14 +31,13 @@ export async function collectionGender(
         return SuccessResponse;
     }
 
-    state.state = "collectionAge";
     state.data.nextStateForAI = "collectionAge";
     state.data.nextMessageForAI = `${getLocalizationText(ctx, localizationNames.selectChildAge)}(${getLocalizationText(ctx, localizationNames.profileNumberPattern)}${state.data.currentChildrenIndex + 1})`;
 
     await ctx.chat.sendMessage(
         `${getLocalizationText(ctx, localizationNames.selectChildAge)}(${getLocalizationText(ctx, localizationNames.profileNumberPattern)}${state.data.currentChildrenIndex + 1})`,
     );
-    await ctx.storage.push(ctx.userID, state);
+    await childrenProfileFSM.send(ctx, OrderEvents.GENDER_SELECTED, state);
 
     return SuccessResponse;
 }
