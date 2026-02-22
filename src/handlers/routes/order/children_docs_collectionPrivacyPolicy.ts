@@ -9,6 +9,8 @@ import { Context } from "../../../types/Context";
 import { HandlerRouteResponse, SuccessResponse } from "../format";
 import {getLegalDocsVersionsMap, pickMaxVersion} from "../../../types/api/LegalDoc";
 import {editUser} from "../../../api/user";
+import { orderFSM } from "../../../states/orderFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 
 export async function children_docs_collectionPrivacyPolicy(
     ctx: Context,
@@ -41,9 +43,7 @@ export async function children_docs_collectionPrivacyPolicy(
     if(state.data.children_docs?.privacy_policy) {
         state.data.children_docs.privacy_policy.accepted = (new Date()).toUTCString();
     }
-    state.state = "children_docs_collectionLegalInformation";
-    await ctx.storage.push(ctx.userID, state);
-
+    await orderFSM.send(ctx, OrderEvents.DOCS_PRIVACY_POLICY_OK, state);
 
     return SuccessResponse;
 }

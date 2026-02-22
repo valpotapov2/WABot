@@ -7,6 +7,8 @@ import { formatString } from "../../../utils/formatter";
 import { OrderMachine } from "../../../states/machines/orderMachine";
 import { Context } from "../../../types/Context";
 import { HandlerRouteResponse, SuccessResponse } from "../format";
+import { orderFSM } from "../../../states/orderFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 export async function children_collectionSelectBabySisterRange(
     ctx: Context,
     state: OrderMachine,
@@ -15,13 +17,12 @@ export async function children_collectionSelectBabySisterRange(
     const mode = ctx.message.body;
 
     if (mode === "01") {
-        state.state = "children_collectionSelectBabySister";
         state.data.nextMessageForAI = ctx.constants.getPrompt(
             localizationNames.askShowCarClass,
             ctx.user.settings.lang.api_id,
         );
         state.data.nextStateForAI = "children_collectionSelectBabySister";
-        await ctx.storage.push(ctx.userID, state);
+        await orderFSM.send(ctx, OrderEvents.BABYSISTER_RANGE_ALL, state);
         await ctx.chat.sendMessage(
             ctx.constants.getPrompt(
                 localizationNames.askShowCarClass,
