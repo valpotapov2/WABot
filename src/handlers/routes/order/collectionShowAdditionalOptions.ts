@@ -3,22 +3,23 @@ import { OrderMachine } from "../../../states/machines/orderMachine";
 import { Context } from "../../../types/Context";
 import { HandlerRouteResponse, SuccessResponse } from "../format";
 import { makeCurrencySymbol } from "../../order";
+import { orderFSM } from "../../../states/orderFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 
 export async function collectionShowAdditionalOptions(
     ctx: Context,
     state: OrderMachine,
 ): Promise<HandlerRouteResponse> {
     if (ctx.message.body === "1") {
-        state.state = "collectionAdditionalOptions";
         state.data.nextStateForAI = "collectionAdditionalOptions";
-        await ctx.storage.push(ctx.userID, state);
+        await orderFSM.send(ctx, OrderEvents.SHOW_OPTIONS_YES, state);
     } else if (ctx.message.body === "2") {
-        state.state = "collectionWhen";
         state.data.nextMessageForAI = ctx.constants.getPrompt(
             localizationNames.collectionWhen,
             ctx.user.settings.lang.api_id,
         );
         state.data.nextStateForAI = "collectionWhen";
+        await orderFSM.send(ctx, OrderEvents.SHOW_OPTIONS_NO, state);
         await ctx.chat.sendMessage(
             ctx.constants.getPrompt(
                 localizationNames.collectionWhen,
