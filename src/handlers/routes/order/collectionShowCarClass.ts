@@ -3,6 +3,8 @@ import { OrderMachine } from "../../../states/machines/orderMachine";
 import { Context } from "../../../types/Context";
 import { HandlerRouteResponse, SuccessResponse } from "../format";
 import { isRouteInCity } from "../../../api/custom";
+import { orderFSM } from "../../../states/orderFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 
 export async function collectionShowCarClass(
     ctx: Context,
@@ -43,13 +45,12 @@ export async function collectionShowCarClass(
                 counter++
             }
             state.data.carClassesRebase = carClassesRebase
-            state.state = "collectionCarClass";
             state.data.nextStateForAI = "collectionCarClass";
             state.data.nextMessageForAI = text;
-            await ctx.storage.push(ctx.userID, state);
+            await orderFSM.send(ctx, OrderEvents.SHOW_CAR_CLASS_YES, state);
             await ctx.chat.sendMessage(text);
         }
-    } else if (ctx.message.body === "2") {state.state = "collectionShowAdditionalOptions";
+    } else if (ctx.message.body === "2") {
         if(ctx.configName === "gruzvill" ) {
             if(state.data.locationClasses && '1' in state.data.locationClasses){
                 // petti
@@ -60,8 +61,8 @@ export async function collectionShowCarClass(
             }
 
         }
-        state.state = "collectionShowAdditionalOptions";
         state.data.nextStateForAI = "collectionShowAdditionalOptions";
+        await orderFSM.send(ctx, OrderEvents.SHOW_CAR_CLASS_NO, state);
         await ctx.chat.sendMessage(
             ctx.constants.getPrompt(
                 localizationNames.needAdditionalOptionsQuestion,
