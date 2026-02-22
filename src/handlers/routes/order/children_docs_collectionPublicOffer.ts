@@ -8,6 +8,8 @@ import { OrderMachine } from "../../../states/machines/orderMachine";
 import { Context } from "../../../types/Context";
 import { HandlerRouteResponse, SuccessResponse } from "../format";
 import {pickMaxVersion} from "../../../types/api/LegalDoc";
+import { orderFSM } from "../../../states/orderFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 
 export async function children_docs_collectionPublicOffer(
     ctx: Context,
@@ -32,7 +34,6 @@ export async function children_docs_collectionPublicOffer(
         await ctx.chat.sendMessage(part[ctx.user.settings.lang.api_id]);
         await new Promise(resolve => setTimeout(resolve, 300));
     }
-    state.state = "children_docs_collectionPrivacyPolicy";
 
     const public_offer_parts = pickMaxVersion(botLegalDocs.public_offer.content)
     const legal_information_parts = pickMaxVersion(botLegalDocs.legal_information.content)
@@ -55,7 +56,7 @@ export async function children_docs_collectionPublicOffer(
     if(state.data.children_docs?.public_offer){
         state.data.children_docs.public_offer.accepted = (new Date()).toUTCString();
     }
-    await ctx.storage.push(ctx.userID, state);
+    await orderFSM.send(ctx, OrderEvents.DOCS_PUBLIC_OFFER_OK, state);
 
     return SuccessResponse;
 }
