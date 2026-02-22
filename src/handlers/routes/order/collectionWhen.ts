@@ -13,6 +13,8 @@ import {
 } from "../../../api/sql_templates";
 import {MultiUsersRefCodes} from "../../../ServiceMap";
 import {formatDateHuman} from "../../../utils/formatter";
+import { orderFSM } from "../../../states/orderFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 
 function getMaroccoTime() {
     return new Date(new Date().getTime() + 3600 * 1000)
@@ -32,8 +34,8 @@ export async function collectionWhen(
     if(ctx.message.body === "3" && ctx.configName === "truck") {
         state.data.voting = true;
         state.data.when = null;
-        state.state = "collectionOrderConfirm";
-        await ctx.storage.push(ctx.userID, state);
+        state.data.nextStateForAI = "collectionOrderConfirm";
+        await orderFSM.send(ctx, OrderEvents.WHEN_VOTING, state);
         await ctx.chat.sendMessage(
             "=Данные по заказу voting, подтверждаете?"
         )
@@ -59,7 +61,6 @@ export async function collectionWhen(
 
         state.data.voting = true;
         state.data.when = null;
-        state.state = "collectionOrderConfirm";
         const response = await formatOrderConfirmation(
             ctx,
             state,
@@ -67,13 +68,13 @@ export async function collectionWhen(
         );
         state.data.nextMessageForAI = response;
         state.data.nextStateForAI = "collectionOrderConfirm";
-        await ctx.storage.push(ctx.userID, state);
+        await orderFSM.send(ctx, OrderEvents.WHEN_VOTING, state);
         await ctx.chat.sendMessage(response);
         return SuccessResponse;
     }
 
     const timestamp = await GetTimestamp(
-        ctx.message.body === "2" ? "сейчас" : ctx.message.body,
+        ctx.message.body === "2" ? "сейчас" : ctx.message.body,
         getLocalizationText(ctx, localizationNames.tomorrowLower),
     );
 
@@ -103,7 +104,6 @@ export async function collectionWhen(
     }
 
     state.data.when = timestamp;
-    state.state = "collectionOrderConfirm";
 
 
 
@@ -126,8 +126,8 @@ export async function collectionWhen(
     if(ctx.configName === "truck") {
         state.data.nextMessageForAI = await truck_formatOrderConfirmation(ctx,state);
         state.data.nextStateForAI = "collectionOrderConfirm";
+        await orderFSM.send(ctx, ctx.message.body === "2" ? OrderEvents.WHEN_NOW : OrderEvents.WHEN_TIME_OK, state);
         await ctx.chat.sendMessage(await truck_formatOrderConfirmation(ctx,state));
-        await ctx.storage.push(ctx.userID, state);
         return SuccessResponse;
     }
 
@@ -138,8 +138,8 @@ export async function collectionWhen(
     );
     state.data.nextMessageForAI = response;
     state.data.nextStateForAI = "collectionOrderConfirm";
+    await orderFSM.send(ctx, ctx.message.body === "2" ? OrderEvents.WHEN_NOW : OrderEvents.WHEN_TIME_OK, state);
     await ctx.chat.sendMessage(response);
-    await ctx.storage.push(ctx.userID, state);
     return SuccessResponse;
 }
 
