@@ -9,6 +9,8 @@ import { Context } from "../../../types/Context";
 import { HandlerRouteResponse, SuccessResponse } from "../format";
 import { ChildProfileMachine } from "../../../states/machines/childrenProfile";
 import { getLocalizationText } from "../../../utils/textUtils";
+import { orderFSM } from "../../../states/orderFSM";
+import { OrderEvents } from "../../../states/OrderEvents";
 export async function collectionShortedVariant(
     ctx: Context,
     state: ChildProfileMachine,
@@ -21,7 +23,6 @@ export async function collectionShortedVariant(
         orderState.data.childrenProfiles = [];
     orderState.data.childrenProfiles = childrenInfo;
 
-    orderState.state = "collectionShowAdditionalOptions";
     orderState.data.nextStateForAI = "collectionShowAdditionalOptions";
     orderState.data.nextMessageForAI = ctx.constants.getPrompt(
         localizationNames.needAdditionalOptionsQuestion,
@@ -33,6 +34,6 @@ export async function collectionShortedVariant(
             ctx.user.settings.lang.api_id,
         ),
     );
-    await ctx.storage.push(ctx.userID, orderState);
+    await orderFSM.send(ctx, OrderEvents.CHILDREN_PROFILE_DONE, orderState);
     return SuccessResponse;
 }
